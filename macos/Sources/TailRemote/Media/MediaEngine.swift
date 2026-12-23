@@ -399,6 +399,7 @@ final class MediaEngine {
 
 @MainActor
 private final class ActiveSession {
+    private var switchGate = KoreanSwitch()
     private static let pictureReady = "video-ready".data(using: .utf8)!
     private static let requestKeyframe = "request-keyframe".data(using: .utf8)!
 
@@ -596,7 +597,11 @@ private final class ActiveSession {
             guard let self, !self.closed else { return }
             if let first = data.first, first >= 0x01 && first <= 0x08 {
                 self.controls.handle(data)
+            } else if data == Data("ko-switch-v1".utf8) {
+                guard self.switchGate.accept(ProcessInfo.processInfo.systemUptime) else { return }
+                if !KoreanSwitch.toggle() { self.sendMessage("ko-error-v1") }
             } else if data == Self.pictureReady {
+                self.sendMessage("ko-ready-v1")
                 self.capture.viewerHasPicture()
             } else if data == Self.requestKeyframe {
                 self.capture.requestKeyframe()

@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { installKoreanSwitch } from '../web/korean.js';
+
+test('only a connected focused viewer receives one command per native marker', () => {
+  const listeners = {};
+  let refresh;
+  globalThis.window = { addEventListener: (name, fn) => { listeners[name] = fn; } };
+  globalThis.setInterval = fn => { refresh = fn; };
+  const stage = {};
+  globalThis.document = { title: 'Mac · TailRemote', hasFocus: () => true, activeElement: stage };
+  globalThis.location = { hash: '' };
+  const sent = [];
+  let session = { sendRaw: cmd => sent.push(cmd) };
+  installKoreanSwitch(stage, () => session);
+  assert.deepEqual(listeners, {});
+  location.hash = '#tr-ko-12345678-1234-1234-1234-123456789012';
+  installKoreanSwitch(stage, () => session);
+  const event = { type: 'keydown', code: 'F18', ctrlKey: true, altKey: true, shiftKey: true,
+    isTrusted: true, preventDefault() {}, stopImmediatePropagation() {} };
+  listeners.keydown(event);
+  refresh();
+  assert.equal(document.title, 'Mac · TailRemote');
+  session.koreanReady = () => true;
+  refresh();
+  assert.ok(document.title.endsWith('[tr-ko-12345678-1234-1234-1234-123456789012]'));
+  listeners.keydown(event);
+  listeners.keydown({ ...event, repeat: true });
+  listeners.keydown({ ...event, isTrusted: false });
+  listeners.keydown({ ...event, shiftKey: false });
+  listeners.keyup({ ...event, type: 'keyup' });
+  document.activeElement = {};
+  listeners.blur();
+  listeners.keydown(event);
+  assert.equal(document.title, 'Mac · TailRemote');
+  document.activeElement = stage;
+  session = null;
+  listeners.keydown(event);
+  assert.deepEqual(sent, ['ko-switch-v1']);
+});

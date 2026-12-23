@@ -363,6 +363,14 @@ export function initSession({
           await getTransfer().handleRemoteMessage(msg);
           return;
         }
+        if (data === 'ko-ready-v1') {
+          session.koreanReady = () => channel.readyState === 'open' && pc.connectionState === 'connected';
+          return;
+        }
+        if (data === 'ko-error-v1') {
+          getTransfer?.()?.showToast('집 Mac의 ABC와 두벌식 입력 소스를 확인하세요.', 5000);
+          return;
+        }
         if (data === 'display-configuration-changed') {
           await onDisplayConfigChanged();
           return;

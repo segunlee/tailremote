@@ -79,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.installMainMenu(on: NSApp)
+        KoreanCapture.shared.start()
         #if !TAILREMOTE_RELEASE_APP || TAILREMOTE_UI_TEST
         let uiTestMode = UITestHarness.isEnabled(CommandLine.arguments)
         #else
@@ -363,6 +364,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        menu.addItem(KoreanCapture.shared.menuItem())
         menu.addItem(withTitle: AppLanguage.t("menu.open"), action: #selector(openMainWindow), keyEquivalent: ",").target = self
         if host.networkError != nil {
             menu.addItem(withTitle: AppLanguage.t("menu.connectTailscale"), action: #selector(connectAgain), keyEquivalent: "").target = self
@@ -566,12 +568,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         peerName: String,
         completion: @escaping @MainActor ((opened: Bool, focusedExisting: Bool)) -> Void
     ) {
-        if focusExistingViewerWindow(peerName: peerName, host: url.host) {
+        // A reused viewer may carry a previous launch’s nonce.
+        if !KoreanCapture.shared.enabled && focusExistingViewerWindow(peerName: peerName, host: url.host) {
             completion((true, true))
             return
         }
         if let target = Self.resolveViewerAppModeTarget(for: url),
            let bundle = Bundle(url: target.appURL) {
+            let url = KoreanCapture.shared.marked(url)
             let isRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: target.bundleID).isEmpty
             if isRunning, let executable = bundle.executableURL {
                 let proc = Process()

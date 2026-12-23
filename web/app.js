@@ -1,3 +1,4 @@
+import { installKoreanSwitch } from './korean.js';
 import { api } from './api.js';
 import { setAudioOffer } from './codec.js';
 import { resolveOfferMaxSize, sameOfferMaxSize, viewerMatchTarget } from './display-mode.js';
@@ -95,6 +96,7 @@ function startViewer() {
     input?.releaseAll?.();
   };
   const getCurrent = () => session?.current;
+  installKoreanSwitch(stage, getCurrent);
   const beginSelection = () => ++selectionGeneration;
   const getSelectionGeneration = () => selectionGeneration;
   const isSelectionCurrent = (generation) => generation === selectionGeneration;
