@@ -17,7 +17,7 @@ enum TailRemoteCLI {
     static func activateExistingIfRunning() {
         let myPID = ProcessInfo.processInfo.processIdentifier
         let existing = NSRunningApplication
-            .runningApplications(withBundleIdentifier: "com.reddawn.tailremote")
+            .runningApplications(withBundleIdentifier: "com.segunlee.tailremote.ko")
             .contains { $0.processIdentifier != myPID }
         guard existing else { return }
         let status = (try? runOpen(["-a", resolveAppBundleURL().path])) ?? 0
@@ -117,7 +117,7 @@ enum TailRemoteCLI {
 
     @inline(never)
     private static func runStop() -> Int32 {
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.reddawn.tailremote")
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.segunlee.tailremote.ko")
         let myPID = ProcessInfo.processInfo.processIdentifier
         var stopped = 0
         for app in running where app.processIdentifier != myPID {
@@ -728,11 +728,11 @@ enum TailRemoteCLI {
         if bundleURL.pathExtension == "app" {
             return bundleURL
         }
-        let systemApp = URL(fileURLWithPath: "/Applications/TailRemote.app")
+        let systemApp = URL(fileURLWithPath: "/Applications/TailRemote-KO2.app")
         if FileManager.default.fileExists(atPath: systemApp.path) {
             return systemApp
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/TailRemote.app")
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/TailRemote-KO2.app")
     }
 
     @inline(never)

@@ -1,4 +1,6 @@
-# TailRemote v2.4.0-ko.1
+# TailRemote v2.4.0-ko.2
+
+공식 앱과 분리된 번들 ID `com.segunlee.tailremote.ko`를 사용합니다. 배포 시 macos/install-ko2.command의 ARCHIVE_SHA256을 ZIP의 SHA-256으로 치환하고 ZIP과 같은 폴더에서 bash로 실행합니다. 최초 설치 시 기존 설정과 키를 이 Mac의 별도 TailRemote-KO2 폴더로 복사합니다. 권한은 새로 허용합니다.
 
 공식 v2.4.0에서 분기한 개인용 macOS 빌드입니다. 자동화 검사는 입력 처리 일부를 다룹니다. 실제 키보드와 두 Mac 사이의 동작은 아래 절차로 별도 확인해야 합니다.
 
@@ -12,10 +14,10 @@ node --test tests/*.test.mjs
 cd macos
 swift test --filter 'KoreanSwitchTests|BinaryInputTests|PlatformTextInputTests'
 SIGN_IDENTITY=- bash build.sh
-codesign --verify --deep --strict .build/TailRemote.app
+codesign --verify --deep --strict .build/TailRemote-KO2.app
 ```
 
-결과는 macos/.build/TailRemote.app입니다. 빌드 시 SwiftPM이 Package.resolved를 바꿀 수 있으므로 의존성 변경은 커밋 전에 검토합니다. 위 명령은 로컬 임시 서명을 사용하며 Apple 공증을 받지 않습니다. 신뢰할 수 있는 소스에서 직접 빌드하거나 전달받은 파일의 SHA-256을 확인합니다.
+결과는 macos/.build/TailRemote-KO2.app입니다. 빌드 시 SwiftPM이 Package.resolved를 바꿀 수 있으므로 의존성 변경은 커밋 전에 검토합니다. 위 명령은 로컬 임시 서명을 사용하며 Apple 공증을 받지 않습니다. 신뢰할 수 있는 소스에서 직접 빌드하거나 전달받은 파일의 SHA-256을 확인합니다.
 
 ## 설치 및 복구
 
@@ -31,7 +33,7 @@ defaults export com.reddawn.tailremote "$backup/defaults.plist"
 ```
 
 - 집 Mac에서는 현장 접근 또는 별도로 검증된 원격 접속 수단을 확보한 뒤 전환합니다. TailRemote를 종료하면 현재 연결이 끊깁니다.
-- 양쪽에서 새 앱을 ~/Applications/TailRemote-KO.app으로 복사합니다. 같은 번들 ID를 사용하므로 공식 앱을 종료하고 새 앱을 경로로 직접 실행합니다. 로그인 항목과 공식 업데이트로 실행 버전이 바뀔 수 있습니다.
+- 양쪽에서 새 앱을 ~/Applications/TailRemote-KO2.app으로 복사합니다. 네트워크 포트 충돌을 피하도록 공식 앱을 종료하고 새 앱을 경로로 직접 실행합니다. 로그인 항목과 공식 업데이트로 실행 버전이 바뀔 수 있습니다.
 - 시스템 설정 → 개인정보 보호 및 보안에서 집 Mac은 화면 및 시스템 오디오 녹음과 손쉬운 사용, 현재 Mac은 손쉬운 사용을 허용합니다. 필요하면 기존 항목을 제거하고 새 앱을 다시 등록한 뒤 재시작합니다. 집 Mac의 키보드 입력 소스에 ABC와 두벌식을 모두 등록합니다.
 - 현재 Mac의 메뉴 막대에서 ‘원격 한영 전환’을 체크한 뒤 기존 뷰어를 닫고 앱에서 집 Mac을 새로 엽니다. Chromium 앱 모드가 필요합니다. 현재 Mac의 입력 소스는 우선 ABC로 둡니다.
 - 복구할 때는 커스텀 앱을 종료하고 /Applications/TailRemote.app을 다시 엽니다. 설정 복원이 필요하면 두 앱 모두 종료하고 현재 설정 폴더를 별도 보관한 뒤 백업의 settings를 원래 위치로 복사하고 `defaults import com.reddawn.tailremote "$backup/defaults.plist"`를 실행합니다. 권한은 별도 재승인이 필요할 수 있습니다.

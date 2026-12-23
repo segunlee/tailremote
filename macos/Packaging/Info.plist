@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>com.reddawn.tailremote</string>
+    <string>com.segunlee.tailremote.ko</string>
     <key>CFBundleExecutable</key>
     <string>TailRemote</string>
     <key>CFBundleName</key>
-    <string>TailRemote</string>
+    <string>TailRemote-KO2</string>
     <key>CFBundleDisplayName</key>
-    <string>TailRemote</string>
+    <string>TailRemote-KO2</string>
     <key>CFBundleIconFile</key>
     <string>TailRemote.icns</string>
     <key>CFBundlePackageType</key>
@@ -17,9 +17,9 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.4.0-ko.1</string>
+    <string>2.4.0-ko.2</string>
     <key>CFBundleVersion</key>
-    <string>2.4.0-ko.1</string>
+    <string>2.4.0-ko.2</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>
