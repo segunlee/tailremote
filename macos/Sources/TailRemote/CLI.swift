@@ -728,11 +728,11 @@ enum TailRemoteCLI {
         if bundleURL.pathExtension == "app" {
             return bundleURL
         }
-        let systemApp = URL(fileURLWithPath: "/Applications/TailRemote-KO2.app")
+        let systemApp = URL(fileURLWithPath: "/Applications/TailRemote-Fix.app")
         if FileManager.default.fileExists(atPath: systemApp.path) {
             return systemApp
         }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/TailRemote-KO2.app")
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications/TailRemote-Fix.app")
     }
 
     @inline(never)

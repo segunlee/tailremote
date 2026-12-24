@@ -3,7 +3,10 @@ export function installKoreanSwitch(stage, getCurrent) {
   const token = location.hash.slice(1);
   if (!/^tr-ko-[0-9a-f-]{36}$/i.test(token)) return;
   const suffix = ' [' + token + ']';
+  const connection = document.getElementById?.('connection');
+  const panel = document.getElementById?.('panel');
   const active = () => document.hasFocus() && document.activeElement === stage
+    && !document.hidden && (!connection || connection.hidden) && !panel?.open
     && getCurrent()?.koreanReady?.() === true;
   function refresh() {
     const marked = document.title.endsWith(suffix);

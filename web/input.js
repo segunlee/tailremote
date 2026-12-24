@@ -601,18 +601,40 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   const isUnclaimedFocus = (node) =>
     !node || node === window || node === document ||
     node === document.body || node === document.documentElement;
-  function fallbackHardwareKey(event) {
-    if (event.defaultPrevented || !hasResolvedKey(event)) return;
-    if (!isUnclaimedFocus(document.activeElement) || !isUnclaimedFocus(event.target)) return;
-    if (connectionEl && !connectionEl.hidden) return;
-    if (panelEl?.open) return;
-    if (event.type === 'keydown') stage.focus?.({ preventScroll: true });
+  const canCapture = () => !document.hidden && (!connectionEl || connectionEl.hidden) && !panelEl?.open;
+  function captureHardwareKey(event) {
+    if (event.defaultPrevented || !canCapture() || !hasResolvedKey(event)) return;
+    if (event.target !== stage && event.target !== pasteCatcher) {
+      if (!isUnclaimedFocus(document.activeElement) || !isUnclaimedFocus(event.target)) return;
+      if (event.type === 'keydown') stage.focus?.({ preventScroll: true });
+    }
     hardwareKey(event);
   }
-  stage.addEventListener('keydown', hardwareKey);
-  stage.addEventListener('keyup', hardwareKey);
-  window.addEventListener('keydown', fallbackHardwareKey);
-  window.addEventListener('keyup', fallbackHardwareKey);
+  // The native language marker runs first. Keep stage interaction observers
+  // and the browser's native clipboard paste path working.
+  window.addEventListener('keydown', captureHardwareKey, true);
+  window.addEventListener('keyup', captureHardwareKey, true);
+  let lockRequest = null;
+  function syncKeyboardLock() {
+    const wanted = document.fullscreenElement && document.hasFocus() && canCapture()
+      && (document.activeElement === stage || capturingPaste);
+    if (!wanted && lockRequest) {
+      lockRequest = null;
+      navigator.keyboard?.unlock?.();
+    } else if (wanted && !lockRequest && navigator.keyboard?.lock) {
+      const request = navigator.keyboard.lock();
+      lockRequest = request;
+      request.catch(() => { if (lockRequest === request) lockRequest = null; });
+    }
+  }
+  window.addEventListener('focus', syncKeyboardLock, true);
+  window.addEventListener('blur', syncKeyboardLock, true);
+  document.addEventListener('fullscreenchange', syncKeyboardLock);
+  document.addEventListener('visibilitychange', syncKeyboardLock);
+  if (connectionEl) new MutationObserver(() => {
+    if (!connectionEl.hidden) releaseAll();
+    syncKeyboardLock();
+  }).observe(connectionEl, { attributes: true, attributeFilter: ['hidden'] });
   window.addEventListener('paste', (event) => {
     if (!onBeforePaste || !pendingPaste) return;
     if (document.activeElement !== stage && !stage.contains(document.activeElement)) return;

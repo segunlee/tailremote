@@ -39,6 +39,7 @@ final class KoreanCapture: NSObject {
     private let setting = "KoreanViewerCapture"
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
+    private var forwarded: [Int64: pid_t] = [:]
     private var space = false
     private var gate = KoreanSwitch()
 
@@ -52,7 +53,7 @@ final class KoreanCapture: NSObject {
     }
 
     func menuItem() -> NSMenuItem {
-        let item = NSMenuItem(title: "원격 한영 전환 (⌘ Space · Caps Lock)", action: #selector(change), keyEquivalent: "")
+        let item = NSMenuItem(title: "원격 단축키 및 한영 전환", action: #selector(change), keyEquivalent: "")
         item.target = self
         item.state = tap == nil ? .off : .on
         return item
@@ -64,6 +65,7 @@ final class KoreanCapture: NSObject {
             if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
             self.tap = nil
             source = nil
+            forwarded.removeAll()
             space = false
             UserDefaults.standard.set(false, forKey: setting)
         } else {
@@ -107,9 +109,17 @@ final class KoreanCapture: NSObject {
         return app.processIdentifier
     }
 
+    nonisolated static func isShortcut(_ type: CGEventType, _ key: Int64, _ mods: CGEventFlags) -> Bool {
+        guard type == .keyDown else { return false }
+        // Shift-only typing and unmodified text stay on the normal IME path.
+        return !mods.intersection([.maskCommand, .maskControl, .maskAlternate]).isEmpty
+            || [96, 97, 98, 99, 100, 101, 103, 105, 106, 107, 109, 111, 113, 118, 120, 122, 64, 79, 80, 90].contains(key)
+    }
+
     private func consume(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            forwarded.removeAll()
             space = false
             return false
         }
@@ -122,7 +132,27 @@ final class KoreanCapture: NSObject {
         let mods = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
         let caps = key == 57 && type == .flagsChanged && mods.isEmpty
         let cmd = key == 49 && type == .keyDown && mods == .maskCommand
-        guard caps || cmd, let pid = viewer() else { return false }
+        if !caps && !cmd {
+            // Route physical chords straight to the marked Chromium process,
+            // bypassing session-wide hotkeys registered by local window managers.
+            let previous = forwarded[key]
+            if type == .keyUp { forwarded[key] = nil }
+            guard previous != nil || Self.isShortcut(type, key, mods) else { return false }
+            guard let pid = viewer(), previous == nil || previous == pid else {
+                return previous != nil
+            }
+            guard let copy = event.copy() else { return false }
+            if type == .keyDown { forwarded[key] = pid }
+            // Chromium handles Command equivalents before the DOM. The viewer
+            // tracks the physical modifier separately. Keep native clipboard events.
+            if mods.contains(.maskCommand) && !(mods == .maskCommand && [7, 8, 9].contains(key)) {
+                copy.flags.remove(.maskCommand)
+            }
+            copy.setIntegerValueField(.eventSourceUnixProcessID, value: Int64(getpid()))
+            copy.postToPid(pid)
+            return true
+        }
+        guard let pid = viewer() else { return false }
         if cmd { space = true }
         if caps { restoreCaps(!event.flags.contains(.maskAlphaShift)) }
         guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0,

@@ -247,11 +247,7 @@ function startViewer() {
     const active = Boolean(document.fullscreenElement);
     syncFullscreenButton();
     refreshBadges();
-    if (active) navigator.keyboard?.lock?.()?.catch?.(() => {});
-    else {
-      navigator.keyboard?.unlock?.();
-      input?.releaseAll?.();
-    }
+    if (!active) input?.releaseAll?.();
   });
   const onViewportChange = () => {
     syncFullscreenButton();

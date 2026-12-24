@@ -1,8 +1,8 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-app="$HOME/Applications/TailRemote-KO2.app"
-zip=TailRemote-v2.4.0-ko.2-arm64.zip
+app="$HOME/Applications/TailRemote-Fix.app"
+zip=TailRemote-Fix-arm64.zip
 support="$HOME/Library/Application Support"
 [[ "$(uname -m)" == arm64 ]] || { echo "Apple Silicon 전용입니다."; exit 1; }
 if [[ ! -e "$app" ]]; then
@@ -10,7 +10,7 @@ if [[ ! -e "$app" ]]; then
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     ditto -x -k "$zip" "$tmp"
-    src="$tmp/TailRemote-KO2.app"
+    src="$tmp/TailRemote-Fix.app"
     codesign --verify --deep --strict "$src"
     [[ "$(plutil -extract CFBundleIdentifier raw "$src/Contents/Info.plist")" == com.segunlee.tailremote.ko ]]
     mkdir -p "$HOME/Applications"
@@ -29,4 +29,4 @@ if [[ -d "$support/TailRemote" && ! -e "$support/TailRemote-KO2" ]]; then
     ditto "$support/TailRemote" "$support/TailRemote-KO2"
 fi
 open "$app"
-echo "TailRemote-KO2에 화면 기록 및 손쉬운 사용 권한을 허용하고 앱을 다시 실행하세요."
+echo "TailRemote-Fix에 화면 기록 및 손쉬운 사용 권한을 허용하고 앱을 다시 실행하세요."
