@@ -87,7 +87,7 @@ function startViewer() {
   try {
     swapCtrlCmd = localStorage.getItem('tailremote.swapCtrlCmd') === '1';
   } catch {}
-  const getSwapCtrlCmd = () => swapCtrlCmd;
+  const getSwapCtrlCmd = () => windowsViewerActive && getHost()?.platform === 'macos' ? null : swapCtrlCmd;
   const setSwapCtrlCmd = (enabled) => {
     swapCtrlCmd = Boolean(enabled);
     try {
@@ -96,7 +96,7 @@ function startViewer() {
     input?.releaseAll?.();
   };
   const getCurrent = () => session?.current;
-  installKoreanSwitch(stage, getCurrent);
+  const windowsViewerActive = installKoreanSwitch(stage, getCurrent, getHost);
   const beginSelection = () => ++selectionGeneration;
   const getSelectionGeneration = () => selectionGeneration;
   const isSelectionCurrent = (generation) => generation === selectionGeneration;
@@ -592,6 +592,7 @@ function startViewer() {
     restoreStageFocus,
   });
   input = installInput({
+    windowsViewerActive,
     zoom,
     touchViewer,
     stage,

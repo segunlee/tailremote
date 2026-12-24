@@ -123,6 +123,7 @@ void pumpDirectToggleQueue();
 void toggleDirectOptimistic(bool next);
 void beginDiscovery(bool background = false);
 void showPeers(std::optional<std::vector<Peer>> &result, bool complete = true);
+void stopViewerKeys();
 bool openUrl(const std::wstring &url, bool appMode = false);
 
 // PanelDraw.cpp

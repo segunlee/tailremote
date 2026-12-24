@@ -9,7 +9,7 @@ export { canSwapCtrlCmd };
 const buttonBits = [1, 4, 2, 8, 16];
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
-export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, getHost, getSwapCtrlCmd, onBeforePaste, onRemoteClipboardAction, pasteTimeoutMs = 10000 }) {
+export function installInput({ windowsViewerActive, stage, zoom, touchViewer, touchCursor, softKeyboard, send, cancelPending, mode, getHost, getSwapCtrlCmd, onBeforePaste, onRemoteClipboardAction, pasteTimeoutMs = 10000 }) {
   const rawTransmit = send;
   let wireButtons = 0;
   let flushPendingTapRef = null;
@@ -243,7 +243,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       (event?.shiftKey ? 1 : 0) |
       (event?.ctrlKey ? 2 : 0) |
       (event?.altKey ? 4 : 0) |
-      (event?.metaKey ? 8 : 0) |
+      (event?.metaKey || (windowsViewerActive?.() && hasPhysicalMeta()) ? 8 : 0) |
       (event?.getModifierState?.('CapsLock') ? 16 : 0)
     );
   }
@@ -469,6 +469,9 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
   }
   function resolveKeyCode(event) {
     const raw = rawKeyCode(event);
+    if ((raw === 'F23' || raw === 'F24') && windowsViewerActive?.()) {
+      return raw === 'F23' ? 'MetaLeft' : 'MetaRight';
+    }
     if (getHost?.()?.platform === 'windows' && event.key === 'HangulMode') return 'Lang1';
     return raw;
   }

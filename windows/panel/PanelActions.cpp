@@ -4,6 +4,54 @@
 
 namespace panel_ui {
 namespace {
+// Only remap the two Windows keys in an app-mode viewer that has confirmed
+// a connected Mac desktop. Other input never leaves the normal Windows path.
+HHOOK viewerKeyHook = nullptr;
+std::wstring viewerToken;
+HWND winKeyOwner[2]{};
+
+bool isMacViewer(HWND hwnd) {
+    wchar_t cls[64]{}, title[1024]{};
+    return hwnd && GetClassNameW(hwnd, cls, 64) && wcscmp(cls, L"Chrome_WidgetWin_1") == 0 &&
+           GetWindowTextW(hwnd, title, 1024) && wcsstr(title, (L"[" + viewerToken + L"]").c_str());
+}
+
+LRESULT CALLBACK viewerWinKey(int code, WPARAM message, LPARAM data) {
+    if (code == HC_ACTION) {
+        const auto &key = *reinterpret_cast<const KBDLLHOOKSTRUCT *>(data);
+        if (!(key.flags & LLKHF_INJECTED) && (key.vkCode == VK_LWIN || key.vkCode == VK_RWIN)) {
+            const int side = key.vkCode == VK_RWIN ? 1 : 0;
+            HWND &owner = winKeyOwner[side];
+            const bool up = (key.flags & LLKHF_UP) != 0;
+            HWND foreground = GetForegroundWindow();
+            if (!up && owner) return 1; // auto-repeat
+            if ((up && owner) || (!up && isMacViewer(foreground))) {
+                INPUT input{};
+                input.type = INPUT_KEYBOARD;
+                input.ki.wVk = side ? VK_F24 : VK_F23;
+                input.ki.dwFlags = up ? KEYEVENTF_KEYUP : 0;
+                if (up) owner = nullptr;
+                if (SendInput(1, &input, sizeof(INPUT)) == 1) {
+                    if (!up) owner = foreground;
+                    return 1;
+                }
+            }
+        }
+    }
+    return CallNextHookEx(nullptr, code, message, data);
+}
+
+std::wstring viewerFragment() {
+    if (!viewerKeyHook) {
+        GUID id{};
+        wchar_t guid[39]{};
+        if (FAILED(CoCreateGuid(&id)) || !StringFromGUID2(id, guid, 39)) return {};
+        viewerToken = L"tr-win-" + std::wstring(guid + 1, 36);
+        viewerKeyHook = SetWindowsHookExW(WH_KEYBOARD_LL, viewerWinKey, GetModuleHandleW(nullptr), 0);
+    }
+    return viewerKeyHook ? L"#" + viewerToken : L"";
+}
+
 std::wstring toLowerCopy(std::wstring_view s) {
     std::wstring out(s);
     for (auto &ch : out)
@@ -400,11 +448,16 @@ void showPeers(std::optional<std::vector<Peer>> &result, bool complete) {
     render(changed);
 }
 
+void stopViewerKeys() {
+    if (viewerKeyHook) UnhookWindowsHookEx(viewerKeyHook);
+    viewerKeyHook = nullptr;
+}
+
 bool openUrl(const std::wstring &url, bool appMode) {
     const std::wstring defaultExe = queryDefaultHttpsExe();
     if (appMode) {
         if (auto browser = resolveAppModeBrowser(defaultExe, findInstalledBrowser); !browser.empty()) {
-            const std::wstring arg = L"--app=" + url;
+            const std::wstring arg = L"--app=" + url + (url.find(L'#') == std::wstring::npos ? viewerFragment() : L"");
             if ((INT_PTR)ShellExecuteW(window, L"open", browser.c_str(), arg.c_str(), nullptr, SW_SHOWNORMAL) > 32)
                 return true;
         }

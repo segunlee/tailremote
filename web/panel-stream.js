@@ -135,7 +135,7 @@ export function renderStreamPanel({
     segmentedField(details, t('panel.hdr'), [['off', t('panel.off')], ['on', t('panel.on')]],
       prefs.hdr ? 'on' : 'off', (v) => preference('hdr', v === 'on'));
   }
-  if (canSwapCtrlCmd(getHost()?.platform, touchViewer)) {
+  if (getSwapCtrlCmd?.() !== null && canSwapCtrlCmd(getHost()?.platform, touchViewer)) {
     segmentedField(details, t('panel.swapCtrlCmd'), [['off', t('panel.off')], ['on', t('panel.on')]],
       getSwapCtrlCmd?.() ? 'on' : 'off', (v) => setSwapCtrlCmd?.(v === 'on'));
   }

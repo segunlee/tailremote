@@ -1,12 +1,14 @@
 // Only a viewer opened by the local app has a matching per-launch nonce.
-export function installKoreanSwitch(stage, getCurrent) {
+export function installKoreanSwitch(stage, getCurrent, getHost) {
   const token = location.hash.slice(1);
-  if (!/^tr-ko-[0-9a-f-]{36}$/i.test(token)) return;
+  const windows = /^tr-win-[0-9a-f-]{36}$/i.test(token);
+  if (!windows && !/^tr-ko-[0-9a-f-]{36}$/i.test(token)) return;
   const suffix = ' [' + token + ']';
   const connection = document.getElementById?.('connection');
   const panel = document.getElementById?.('panel');
   const active = () => document.hasFocus() && document.activeElement === stage
     && !document.hidden && (!connection || connection.hidden) && !panel?.open
+    && (!windows || getHost?.()?.platform === 'macos')
     && getCurrent()?.koreanReady?.() === true;
   function refresh() {
     const marked = document.title.endsWith(suffix);
@@ -16,6 +18,7 @@ export function installKoreanSwitch(stage, getCurrent) {
   window.addEventListener('focus', refresh, true);
   window.addEventListener('blur', refresh, true);
   setInterval(refresh, 250);
+  if (windows) return active;
   function marker(event) {
     if (!active() || event.code !== 'F18' || !event.ctrlKey || !event.altKey ||
         !event.shiftKey || event.metaKey || !event.isTrusted) return;

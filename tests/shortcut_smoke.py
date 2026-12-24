@@ -14,15 +14,39 @@ def run():
         ) if route.request.url.endswith(".js") else route.fulfill(
             content_type="text/html", body='<div id="stage" tabindex="0"></div><input id="local"><div id="connection" hidden></div>'
         ))
-        page.goto("http://localhost/")
+        page.goto("http://localhost/#tr-win-12345678-1234-1234-1234-123456789012")
         page.evaluate("""async () => {
           const {installInput} = await import('/input.js');
+          const {installKoreanSwitch} = await import('/korean.js');
           window.sent = [];
-          installInput({stage, zoom:{}, softKeyboard:local, getHost:()=>({platform:'macos'}),
+          window.host = {platform:'macos'};
+          const windowsViewerActive = installKoreanSwitch(stage, ()=>({koreanReady:()=>true}), ()=>host);
+          installInput({stage, windowsViewerActive, zoom:{}, softKeyboard:local, getHost:()=>host,
             send:e=>sent.push(e)});
           stage.focus();
           stage.addEventListener('keydown', e=>e.stopImmediatePropagation());
         }""")
+        cdp = page.context.new_cdp_session(page)
+
+        def marker_event(code, down):
+            cdp.send("Input.dispatchKeyEvent", {
+                "type": "rawKeyDown" if down else "keyUp", "code": code, "key": code,
+                "windowsVirtualKeyCode": 111 + int(code[1:])
+            })
+
+        for marker, meta in (("F23", "MetaLeft"), ("F24", "MetaRight")):
+            marker_event(marker, True)
+            page.keyboard.press("Shift+KeyE")
+            marker_event(marker, False)
+            events = page.evaluate("sent.splice(0)")
+            assert [(e["code"], e["modifiers"]) for e in events] == [
+                (meta, 8), ("ShiftLeft", 9), ("KeyE", 9), ("KeyE", 9), ("ShiftLeft", 8), (meta, 0)
+            ], events
+        page.evaluate("host.platform = 'windows'")
+        marker_event("F23", True)
+        marker_event("F23", False)
+        assert page.evaluate("sent.splice(0).map(e=>e.code)") == ["F23", "F23"]
+        page.evaluate("host.platform = 'macos'")
         for direction in ("Left", "Right", "Up", "Down"):
             page.keyboard.press("Control+Alt+Arrow" + direction)
             events = page.evaluate("sent.splice(0)")
