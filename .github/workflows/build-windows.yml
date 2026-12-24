@@ -3,7 +3,7 @@ name: Build Windows (Unsigned)
 on:
   push:
     branches:
-      - main
+      - build/windows-fix-1
     paths:
       - 'windows/**'
       - 'tailrtc/**'
